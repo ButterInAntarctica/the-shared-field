@@ -87,6 +87,36 @@ export function distSegmentsSq(
   );
 }
 
+/** Axis-aligned bounding box in world coordinates. */
+export interface StrokeBounds {
+  minX: number;
+  minY: number;
+  maxX: number;
+  maxY: number;
+}
+
+/**
+ * Computes the combined world-space bounding box across any number of strokes.
+ * Returns `null` when called with zero strokes.
+ */
+export function computeStrokeBounds(...strokes: CanvasStroke[]): StrokeBounds | null {
+  if (strokes.length === 0) return null;
+
+  const [first, ...remaining] = strokes;
+  let minX = Math.min(first.start_x, first.end_x);
+  let minY = Math.min(first.start_y, first.end_y);
+  let maxX = Math.max(first.start_x, first.end_x);
+  let maxY = Math.max(first.start_y, first.end_y);
+
+  for (const { start_x, start_y, end_x, end_y } of remaining) {
+    minX = Math.min(minX, start_x, end_x);
+    minY = Math.min(minY, start_y, end_y);
+    maxX = Math.max(maxX, start_x, end_x);
+    maxY = Math.max(maxY, start_y, end_y);
+  }
+  return { minX, minY, maxX, maxY };
+}
+
 /**
  * Spatial hash grid indexing active strokes into 256x256px buckets.
  * Keeps client-side overlap checks and own-stroke erasing effectively O(1)
@@ -103,22 +133,28 @@ export class StrokeSpatialGrid {
 
   rebuild(strokes: CanvasStroke[]): void {
     this.clear();
-    for (const s of strokes) {
-      this.insert(s);
+    this.insertMany(...strokes);
+  }
+
+  /** Indexes any number of strokes into their overlapping 256x256px grid buckets. */
+  insertMany(...strokes: CanvasStroke[]): void {
+    for (const stroke of strokes) {
+      this.insert(stroke);
     }
   }
 
   insert(stroke: CanvasStroke): void {
+    const { id, start_x, start_y, end_x, end_y, size } = stroke;
     // Deduplicate persisted strokes by server ID while still indexing unsaved negative temp IDs
-    if (stroke.id > 0) {
-      if (this.seenIds.has(stroke.id)) return;
-      this.seenIds.add(stroke.id);
+    if (id > 0) {
+      if (this.seenIds.has(id)) return;
+      this.seenIds.add(id);
     }
-    const pad = stroke.size * 0.5 + OVERLAP_MARGIN_PX + 2;
-    const minCx = Math.floor((Math.min(stroke.start_x, stroke.end_x) - pad) / CELL_SIZE);
-    const maxCx = Math.floor((Math.max(stroke.start_x, stroke.end_x) + pad) / CELL_SIZE);
-    const minCy = Math.floor((Math.min(stroke.start_y, stroke.end_y) - pad) / CELL_SIZE);
-    const maxCy = Math.floor((Math.max(stroke.start_y, stroke.end_y) + pad) / CELL_SIZE);
+    const pad = size * 0.5 + OVERLAP_MARGIN_PX + 2;
+    const minCx = Math.floor((Math.min(start_x, end_x) - pad) / CELL_SIZE);
+    const maxCx = Math.floor((Math.max(start_x, end_x) + pad) / CELL_SIZE);
+    const minCy = Math.floor((Math.min(start_y, end_y) - pad) / CELL_SIZE);
+    const maxCy = Math.floor((Math.max(start_y, end_y) + pad) / CELL_SIZE);
 
     for (let cx = minCx; cx <= maxCx; cx++) {
       for (let cy = minCy; cy <= maxCy; cy++) {
@@ -181,12 +217,13 @@ export class StrokeSpatialGrid {
     );
 
     for (const other of candidates) {
-      if (other.user_id === currentUserId || other.color === 'ERASER') continue;
-      const r2 = other.size * 0.5;
+      const { user_id, color, size, start_x, start_y, end_x, end_y } = other;
+      if (user_id === currentUserId || color === 'ERASER') continue;
+      const r2 = size * 0.5;
       const minDist = r1 + r2 + OVERLAP_MARGIN_PX;
-      const dSq = distSegmentsSq(ax, ay, bx, by, other.start_x, other.start_y, other.end_x, other.end_y);
+      const dSq = distSegmentsSq(ax, ay, bx, by, start_x, start_y, end_x, end_y);
       if (dSq < minDist * minDist) {
-        return other.user_id;
+        return user_id;
       }
     }
     return null;
@@ -217,10 +254,11 @@ export class StrokeSpatialGrid {
 
     const hits: CanvasStroke[] = [];
     for (const s of candidates) {
-      if (s.user_id !== currentUserId || s.drawing_id !== activeDrawingId) continue;
-      const r2 = s.size * 0.5;
+      const { user_id, drawing_id, size, start_x, start_y, end_x, end_y } = s;
+      if (user_id !== currentUserId || drawing_id !== activeDrawingId) continue;
+      const r2 = size * 0.5;
       const hitDist = r1 + r2;
-      if (distSegmentsSq(ax, ay, bx, by, s.start_x, s.start_y, s.end_x, s.end_y) <= hitDist * hitDist) {
+      if (distSegmentsSq(ax, ay, bx, by, start_x, start_y, end_x, end_y) <= hitDist * hitDist) {
         hits.push(s);
       }
     }
