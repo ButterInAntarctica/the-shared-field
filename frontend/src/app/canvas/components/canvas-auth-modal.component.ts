@@ -1,5 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { CanvasStateService } from '../canvas-state.service';
+import { I18nService } from '../../i18n/i18n.service';
+import { TranslatePipe } from '../../i18n/translate.pipe';
 
 /**
  * 2-Step Verified Email Authentication Modal (`<app-canvas-auth-modal>`).
@@ -14,12 +16,13 @@ import { CanvasStateService } from '../canvas-state.service';
 @Component({
   selector: 'app-canvas-auth-modal',
   standalone: true,
+  imports: [TranslatePipe],
   template: `
     <div
       class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm overflow-y-auto"
       role="dialog"
       aria-modal="true"
-      aria-label="Painter account verification"
+      [attr.aria-label]="'auth.dialogAria' | translate"
       (click)="state.authModalOpen.set(false)"
     >
       <div
@@ -28,41 +31,41 @@ import { CanvasStateService } from '../canvas-state.service';
       >
         <div class="flex items-center justify-between mb-3">
           <span class="text-xs font-bold uppercase tracking-wider text-violet-600">
-            {{ step() === 1 ? 'Step 1 of 2 • Painter Identity' : 'Step 2 of 2 • Verify Code' }}
+            {{ (step() === 1 ? 'auth.step1Badge' : 'auth.step2Badge') | translate }}
           </span>
           <button
             type="button"
             (click)="state.authModalOpen.set(false)"
             class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 text-sm font-bold cursor-pointer"
-            aria-label="Close"
+            [attr.aria-label]="'auth.closeAria' | translate"
           >
             ✕
           </button>
         </div>
 
         @if (step() === 1) {
-          <h2 class="text-xl font-extrabold text-slate-800 mb-1">Claim Your Painter Name</h2>
+          <h2 class="text-xl font-extrabold text-slate-800 mb-1">{{ 'auth.step1Title' | translate }}</h2>
           <p class="text-xs text-slate-500 mb-4 leading-relaxed">
-            Each email is permanently bound <strong>1:1</strong> to one painter name to prevent impersonation &amp; spam. Your email is <strong>never</strong> shown publicly.
+            {{ 'auth.step1Desc' | translate }}
           </p>
 
           <div class="space-y-3 mb-5">
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1" for="ds-auth-email">Email Address</label>
+              <label class="block text-xs font-bold text-slate-700 mb-1" for="ds-auth-email">{{ 'auth.emailLabel' | translate }}</label>
               <input
                 id="ds-auth-email"
                 type="email"
                 autocomplete="email"
                 [value]="email()"
                 (input)="email.set($any($event.target).value)"
-                placeholder="you@example.com"
+                [placeholder]="'auth.emailPlaceholder' | translate"
                 class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-sm text-slate-800 focus:outline-none focus:border-violet-500"
               />
             </div>
 
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1" for="ds-auth-name">
-                Painter Name <span class="font-normal text-slate-400">(for leaderboard)</span>
+                {{ 'auth.nameLabel' | translate }} <span class="font-normal text-slate-400">{{ 'auth.nameHint' | translate }}</span>
               </label>
               <input
                 id="ds-auth-name"
@@ -71,7 +74,7 @@ import { CanvasStateService } from '../canvas-state.service';
                 [value]="username()"
                 (input)="username.set($any($event.target).value)"
                 (keydown.enter)="sendCode()"
-                placeholder="e.g., StarryAlex"
+                [placeholder]="'auth.namePlaceholder' | translate"
                 class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-sm text-slate-800 focus:outline-none focus:border-violet-500"
               />
             </div>
@@ -87,24 +90,23 @@ import { CanvasStateService } from '../canvas-state.service';
             (click)="sendCode()"
             class="w-full min-h-[44px] rounded-2xl bg-violet-600 hover:bg-violet-700 disabled:opacity-60 text-white text-sm font-bold shadow-md cursor-pointer"
           >
-            {{ submitting() ? 'Sending Verification Code...' : 'Send 6-Digit Code' }}
+            {{ (submitting() ? 'auth.sendingCode' : 'auth.sendCode') | translate }}
           </button>
         } @else {
-          <h2 class="text-xl font-extrabold text-slate-800 mb-1">Check Your Inbox</h2>
+          <h2 class="text-xl font-extrabold text-slate-800 mb-1">{{ 'auth.step2Title' | translate }}</h2>
           <p class="text-xs text-slate-500 mb-4">
-            We sent a 6-digit code to <strong class="text-slate-700">{{ email() }}</strong> for painter
-            <strong class="text-violet-700">{{ boundUsername() }}</strong>.
+            {{ 'auth.step2Desc' | translate: { email: email(), username: boundUsername() } }}
           </p>
 
           @if (devPreviewCode()) {
             <div class="mb-4 p-3 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-800">
-              <strong>Local Dev Mode (SMTP unconfigured):</strong> Use verification code
+              <strong>{{ 'auth.devModeLabel' | translate }}</strong> {{ 'auth.devModeHint' | translate }}
               <span class="font-mono font-extrabold text-sm ml-1">{{ devPreviewCode() }}</span>
             </div>
           }
 
           <div class="mb-4">
-            <label class="block text-xs font-bold text-slate-700 mb-1" for="ds-auth-code">6-Digit Code</label>
+            <label class="block text-xs font-bold text-slate-700 mb-1" for="ds-auth-code">{{ 'auth.codeLabel' | translate }}</label>
             <input
               id="ds-auth-code"
               type="text"
@@ -129,7 +131,7 @@ import { CanvasStateService } from '../canvas-state.service';
               (click)="backToStep1()"
               class="min-h-[44px] px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 cursor-pointer"
             >
-              Back
+              {{ 'auth.back' | translate }}
             </button>
             <button
               type="button"
@@ -137,7 +139,7 @@ import { CanvasStateService } from '../canvas-state.service';
               (click)="confirmCode()"
               class="flex-1 min-h-[44px] rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-sm font-bold shadow-md cursor-pointer"
             >
-              {{ submitting() ? 'Verifying...' : 'Verify & Start Painting' }}
+              {{ (submitting() ? 'auth.verifying' : 'auth.verifyAndPaint') | translate }}
             </button>
           </div>
         }
@@ -147,6 +149,7 @@ import { CanvasStateService } from '../canvas-state.service';
 })
 export class CanvasAuthModalComponent {
   readonly state = inject(CanvasStateService);
+  private readonly i18n = inject(I18nService);
 
   readonly step = signal<1 | 2>(1);
   readonly email = signal<string>('');
@@ -162,7 +165,7 @@ export class CanvasAuthModalComponent {
     if (this.submitting()) return;
     this.errorMsg.set(null);
     if (!this.email().trim()) {
-      this.errorMsg.set('Please enter your email address.');
+      this.errorMsg.set(this.i18n.t('auth.errMissingEmail'));
       return;
     }
 
@@ -176,7 +179,7 @@ export class CanvasAuthModalComponent {
       this.devPreviewCode.set(res.devPreviewCode ?? null);
       this.step.set(2);
     } catch (err: unknown) {
-      this.errorMsg.set(err instanceof Error ? err.message : 'Failed to send verification code.');
+      this.errorMsg.set(err instanceof Error ? err.message : this.i18n.t('auth.errSendFailed'));
     } finally {
       this.submitting.set(false);
     }
@@ -194,7 +197,7 @@ export class CanvasAuthModalComponent {
     try {
       await this.state.verifyCode(this.email(), this.code());
     } catch (err: unknown) {
-      this.errorMsg.set(err instanceof Error ? err.message : 'Verification failed.');
+      this.errorMsg.set(err instanceof Error ? err.message : this.i18n.t('auth.errVerifyFailed'));
     } finally {
       this.submitting.set(false);
     }

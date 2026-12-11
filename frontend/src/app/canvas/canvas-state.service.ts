@@ -8,6 +8,7 @@ import {
   ToolMode,
 } from './canvas.models';
 import { StrokeSpatialGrid, computeStrokeBounds } from './spatial-guard';
+import { I18nService } from '../i18n/i18n.service';
 
 /**
  * Central Signal-driven state store & API client for The Shared Field Canvas Studio.
@@ -24,6 +25,7 @@ import { StrokeSpatialGrid, computeStrokeBounds } from './spatial-guard';
 @Injectable()
 export class CanvasStateService {
   private readonly destroyRef = inject(DestroyRef);
+  readonly i18n = inject(I18nService);
 
   // ---- Core Application State Signals ----
   readonly previewMode = signal<boolean>(false);
@@ -245,7 +247,7 @@ export class CanvasStateService {
       this.requestRedraw();
     } catch (err) {
       console.error('Bootstrap failed:', err);
-      this.showToast('Could not connect to canvas_api.php — check server database config.');
+      this.showToast(this.i18n.t('state.connectFailed'));
     } finally {
       this.loading.set(false);
     }
@@ -358,7 +360,7 @@ export class CanvasStateService {
       this.toolMode.set('draw');
     }
     this.authModalOpen.set(false);
-    this.showToast(`Signed in as ${data.user.username}!`);
+    this.showToast(this.i18n.t('state.signedInAs', { username: data.user.username }));
   }
 
   async logout(): Promise<void> {
@@ -367,7 +369,7 @@ export class CanvasStateService {
     this.activeDrawing.set(null);
     this.timerRunning.set(false);
     this.toolMode.set('pan');
-    this.showToast('Signed out cleanly.');
+    this.showToast(this.i18n.t('state.signedOut'));
   }
 
   /** Opens a new `in_progress` drawing (or resumes an existing draft) and starts the timer. */
@@ -382,7 +384,7 @@ export class CanvasStateService {
     });
     const data = await res.json();
     if (!res.ok) {
-      this.showToast(data.error || 'Could not start drawing.');
+      this.showToast(data.error || this.i18n.t('state.startFailed'));
       return;
     }
     this.activeDrawing.set(data.drawing);
@@ -393,7 +395,7 @@ export class CanvasStateService {
     this.undoStack.set([]);
     this.toolMode.set('draw');
     this.exitSpotlight();
-    this.showToast('Drawing timer started — pick a clear space and paint!');
+    this.showToast(this.i18n.t('state.timerStarted'));
   }
 
   toggleTimerPause(): void {
@@ -431,8 +433,8 @@ export class CanvasStateService {
       user.id,
     );
     if (blockingOwnerId !== null) {
-      const ownerName = this.artistNameMap().get(blockingOwnerId) || 'another painter';
-      this.showProtectedNotice(`Protected artwork by ${ownerName}`);
+      const ownerName = this.artistNameMap().get(blockingOwnerId) || this.i18n.t('state.anotherPainter');
+      this.showProtectedNotice(this.i18n.t('state.protectedArtwork', { owner: ownerName }));
       return false;
     }
 
@@ -481,7 +483,7 @@ export class CanvasStateService {
   async undoLastBatch(): Promise<void> {
     const stack = this.undoStack();
     if (stack.length === 0) {
-      this.showToast('Nothing left to undo in this session.');
+      this.showToast(this.i18n.t('state.nothingToUndo'));
       return;
     }
     const lastBatch = stack[stack.length - 1];
@@ -568,7 +570,7 @@ export class CanvasStateService {
       });
       const data = await res.json();
       if (!res.ok) {
-        this.showToast(data.error || 'Could not save strokes.');
+        this.showToast(data.error || this.i18n.t('state.saveFailed'));
         return;
       }
 
@@ -592,7 +594,7 @@ export class CanvasStateService {
         this.activeDrawing.set(data.drawing);
       }
       if ((data.rejectedCount ?? 0) > 0) {
-        this.showProtectedNotice('Some segments overlapped another painter and were blocked');
+        this.showProtectedNotice(this.i18n.t('state.overlapBlocked'));
       }
       this.requestRedraw();
     } catch (err) {
@@ -622,7 +624,7 @@ export class CanvasStateService {
     });
     const data = await res.json();
     if (!res.ok) {
-      this.showToast(data.error || 'Could not finish drawing.');
+      this.showToast(data.error || this.i18n.t('state.finishFailed'));
       return false;
     }
 
@@ -634,7 +636,7 @@ export class CanvasStateService {
     this.publishModalOpen.set(false);
     this.drawings.set(data.drawings ?? []);
     this.leaderboard.set(data.leaderboard ?? []);
-    this.showToast('Published to The Shared Field & Leaderboard!');
+    this.showToast(this.i18n.t('state.published'));
     return true;
   }
 
@@ -659,7 +661,7 @@ export class CanvasStateService {
       this.undoStack.set([]);
       this.toolMode.set('pan');
       this.requestRedraw();
-      this.showToast('Draft discarded.');
+      this.showToast(this.i18n.t('state.draftDiscarded'));
     }
   }
 
@@ -672,7 +674,7 @@ export class CanvasStateService {
     });
     const data = await res.json();
     if (!res.ok) {
-      this.showToast(data.error || 'Could not delete drawing.');
+      this.showToast(data.error || this.i18n.t('state.deleteFailed'));
       return;
     }
     const remaining = this.strokes().filter((s) => s.drawing_id !== drawingId);
@@ -684,7 +686,7 @@ export class CanvasStateService {
       this.exitSpotlight();
     }
     this.requestRedraw();
-    this.showToast('Drawing removed.');
+    this.showToast(this.i18n.t('state.drawingRemoved'));
   }
 
   async adminBanUser(userId: number): Promise<void> {
@@ -696,7 +698,7 @@ export class CanvasStateService {
     });
     const data = await res.json();
     if (!res.ok) {
-      this.showToast(data.error || 'Admin action failed.');
+      this.showToast(data.error || this.i18n.t('state.adminFailed'));
       return;
     }
     const remaining = this.strokes().filter((s) => s.user_id !== userId);
@@ -706,7 +708,7 @@ export class CanvasStateService {
     this.leaderboard.set(data.leaderboard ?? []);
     this.exitSpotlight();
     this.requestRedraw();
-    this.showToast('User removed from canvas.');
+    this.showToast(this.i18n.t('state.userRemoved'));
   }
 
   /** Activates Artist Spotlight and signals `CanvasStudioComponent` to fly to the piece. */
@@ -767,10 +769,15 @@ export class CanvasStateService {
   }
 
   formatInk(ink: number): string {
+    const unit = this.i18n.t('state.inkUnit');
     if (ink >= 1000) {
-      return `${(ink / 1000).toFixed(1)}k ink`;
+      const formatted = this.i18n.formatNumber(ink / 1000, {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+      });
+      return `${formatted}k ${unit}`;
     }
-    return `${Math.round(ink)} ink`;
+    return `${this.i18n.formatNumber(Math.round(ink))} ${unit}`;
   }
 
   showProtectedNotice(msg: string): void {

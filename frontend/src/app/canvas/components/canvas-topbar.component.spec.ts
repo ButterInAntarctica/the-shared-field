@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it, beforeEach } from 'vitest';
 import { CanvasStateService } from '../canvas-state.service';
+import { I18nService } from '../../i18n/i18n.service';
 import { CanvasTopbarComponent } from './canvas-topbar.component';
 
 describe('CanvasTopbarComponent', () => {
@@ -9,6 +10,7 @@ describe('CanvasTopbarComponent', () => {
       imports: [CanvasTopbarComponent],
       providers: [CanvasStateService],
     });
+    TestBed.inject(I18nService).setLocale('en');
   });
 
   it('renders title and Sign In button when logged out', () => {
@@ -63,5 +65,26 @@ describe('CanvasTopbarComponent', () => {
     expect(text).toContain('01:15');
     expect(text).toContain('Pause');
     expect(text).toContain('Finish');
+  });
+
+  it('switches UI language live when clicking ES and DE buttons', () => {
+    const fixture = TestBed.createComponent(CanvasTopbarComponent);
+    fixture.detectChanges();
+
+    const buttons = Array.from(fixture.nativeElement.querySelectorAll('button')) as HTMLButtonElement[];
+    const esBtn = buttons.find((b) => b.textContent?.trim() === 'ES');
+    const deBtn = buttons.find((b) => b.textContent?.trim() === 'DE');
+    expect(esBtn).toBeTruthy();
+    expect(deBtn).toBeTruthy();
+
+    esBtn!.click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('El Campo Compartido');
+    expect(fixture.nativeElement.textContent).toContain('Clasificación');
+
+    deBtn!.click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Das Geteilte Feld');
+    expect(fixture.nativeElement.textContent).toContain('Bestenliste');
   });
 });
