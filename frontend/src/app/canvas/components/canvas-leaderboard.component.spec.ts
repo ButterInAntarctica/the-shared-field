@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CanvasStateService } from '../canvas-state.service';
+import { I18nService } from '../../i18n/i18n.service';
 import { CanvasLeaderboardComponent } from './canvas-leaderboard.component';
 
 describe('CanvasLeaderboardComponent', () => {
@@ -9,6 +10,7 @@ describe('CanvasLeaderboardComponent', () => {
       imports: [CanvasLeaderboardComponent],
       providers: [CanvasStateService],
     });
+    TestBed.inject(I18nService).setLocale('en');
   });
 
   it('filters displayed painters by searchTerm and computes topInk via destructuring', () => {
