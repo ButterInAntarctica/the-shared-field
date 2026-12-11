@@ -7,7 +7,8 @@
     "start": "ng serve",
     "build": "ng build --configuration production",
     "build:canvas": "ng build --configuration production",
-    "watch": "ng build --watch --configuration development"
+    "watch": "ng build --watch --configuration development",
+    "test": "ng test"
   },
   "packageManager": "npm@11.12.1",
   "dependencies": {
@@ -25,7 +26,9 @@
     "@angular/build": "^22.3.0",
     "@angular/cli": "^22.3.0",
     "@angular/compiler-cli": "^22.3.0",
+    "jsdom": "^29.1.1",
     "prettier": "^3.8.1",
-    "typescript": "~6.0.2"
+    "typescript": "~6.0.2",
+    "vitest": "^4.1.12"
   }
 }
