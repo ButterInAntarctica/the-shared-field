@@ -4,6 +4,7 @@ import {
   OVERLAP_MARGIN_PX,
   StrokeSpatialGrid,
   computeStrokeBounds,
+  computeStrokeListBounds,
   distSegmentsSq,
 } from './spatial-guard';
 
@@ -91,5 +92,29 @@ describe('StrokeSpatialGrid', () => {
 
     const hits = grid.findErasableOwnStrokes(10, -2, 10, 5, 12, 10, 100);
     expect(hits.map((s) => s.id)).toEqual([1]);
+  });
+
+  it('rebuilds and computes bounds safely for 80,000+ strokes without exceeding call stack', () => {
+    const count = 80000;
+    const bulk: CanvasStroke[] = new Array(count);
+    for (let i = 0; i < count; i++) {
+      bulk[i] = makeStroke({
+        id: i + 1,
+        user_id: (i % 5) + 1,
+        start_x: i,
+        start_y: 0,
+        end_x: i + 1,
+        end_y: 10,
+      });
+    }
+
+    const grid = new StrokeSpatialGrid();
+    expect(() => grid.rebuild(bulk)).not.toThrow();
+    expect(computeStrokeListBounds(bulk)).toEqual({
+      minX: 0,
+      minY: 0,
+      maxX: count,
+      maxY: 10,
+    });
   });
 });

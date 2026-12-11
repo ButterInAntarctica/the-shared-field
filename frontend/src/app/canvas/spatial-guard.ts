@@ -96,25 +96,34 @@ export interface StrokeBounds {
 }
 
 /**
- * Computes the combined world-space bounding box across any number of strokes.
- * Returns `null` when called with zero strokes.
+ * Computes the combined world-space bounding box across a stroke array without
+ * spreading elements onto the function call stack (safe for 100,000+ strokes).
+ * Returns `null` when the list is empty.
  */
-export function computeStrokeBounds(...strokes: CanvasStroke[]): StrokeBounds | null {
-  if (strokes.length === 0) return null;
+export function computeStrokeListBounds(strokes: readonly CanvasStroke[]): StrokeBounds | null {
+  const [first] = strokes;
+  if (!first) return null;
 
-  const [first, ...remaining] = strokes;
   let minX = Math.min(first.start_x, first.end_x);
   let minY = Math.min(first.start_y, first.end_y);
   let maxX = Math.max(first.start_x, first.end_x);
   let maxY = Math.max(first.start_y, first.end_y);
 
-  for (const { start_x, start_y, end_x, end_y } of remaining) {
+  for (const { start_x, start_y, end_x, end_y } of strokes) {
     minX = Math.min(minX, start_x, end_x);
     minY = Math.min(minY, start_y, end_y);
     maxX = Math.max(maxX, start_x, end_x);
     maxY = Math.max(maxY, start_y, end_y);
   }
   return { minX, minY, maxX, maxY };
+}
+
+/**
+ * Computes the combined world-space bounding box across variadic stroke arguments.
+ * Returns `null` when called with zero strokes.
+ */
+export function computeStrokeBounds(...strokes: CanvasStroke[]): StrokeBounds | null {
+  return computeStrokeListBounds(strokes);
 }
 
 /**
@@ -131,12 +140,14 @@ export class StrokeSpatialGrid {
     this.seenIds.clear();
   }
 
-  rebuild(strokes: CanvasStroke[]): void {
+  rebuild(strokes: readonly CanvasStroke[]): void {
     this.clear();
-    this.insertMany(...strokes);
+    for (const stroke of strokes) {
+      this.insert(stroke);
+    }
   }
 
-  /** Indexes any number of strokes into their overlapping 256x256px grid buckets. */
+  /** Indexes small variadic batches of strokes into overlapping 256x256px grid buckets. */
   insertMany(...strokes: CanvasStroke[]): void {
     for (const stroke of strokes) {
       this.insert(stroke);
