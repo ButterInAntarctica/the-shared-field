@@ -35,7 +35,7 @@
         [class.md:left-[calc(50%-168px)]]="state.leaderboardOpen()"
         [class.md:max-w-[calc(100vw-23rem)]]="state.leaderboardOpen()"
         role="region"
-        aria-label="Spotlighted drawing details"
+        [attr.aria-label]="'studio.spotlightAria' | translate"
       >
         <div class="flex items-center gap-2 min-w-0">
           <span
@@ -44,7 +44,7 @@
           ></span>
           <div class="text-xs sm:text-sm truncate">
             <span class="font-bold text-slate-800">"{{ spot.title }}"</span>
-            <span class="text-slate-500 mx-1">by</span>
+            <span class="text-slate-500 mx-1">{{ 'studio.by' | translate }}</span>
             <span class="font-semibold text-violet-700">{{ spot.username }}</span>
           </div>
         </div>
@@ -60,8 +60,8 @@
               type="button"
               (click)="state.stepSpotlightDrawing(-1)"
               class="w-7 h-7 rounded-lg bg-white/90 hover:bg-violet-50 border border-slate-200 text-slate-700 font-bold text-xs cursor-pointer"
-              aria-label="Previous drawing by this artist"
-              title="Previous drawing"
+              [attr.aria-label]="'studio.prevAria' | translate"
+              [title]="'studio.prevTitle' | translate"
             >
               ‹
             </button>
@@ -72,8 +72,8 @@
               type="button"
               (click)="state.stepSpotlightDrawing(1)"
               class="w-7 h-7 rounded-lg bg-white/90 hover:bg-violet-50 border border-slate-200 text-slate-700 font-bold text-xs cursor-pointer"
-              aria-label="Next drawing by this artist"
-              title="Next drawing"
+              [attr.aria-label]="'studio.nextAria' | translate"
+              [title]="'studio.nextTitle' | translate"
             >
               ›
             </button>
@@ -90,7 +90,7 @@
             [class.text-slate-700]="!state.spotlightSoloMode()"
             [class.border-slate-200]="!state.spotlightSoloMode()"
           >
-            {{ state.spotlightSoloMode() ? 'Solo View' : 'Dim Others' }}
+            {{ (state.spotlightSoloMode() ? 'studio.soloView' : 'studio.dimOthers') | translate }}
           </button>
 
           <button
@@ -98,7 +98,7 @@
             (click)="state.exitSpotlight()"
             class="px-2.5 py-1 rounded-lg bg-slate-800 text-white text-[11px] font-semibold hover:bg-slate-700 cursor-pointer"
           >
-            Exit
+            {{ 'studio.exit' | translate }}
           </button>
         </div>
       </div>

@@ -1,5 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { CanvasStateService } from '../canvas-state.service';
+import { TranslatePipe } from '../../i18n/translate.pipe';
 
 /**
  * Thumb-friendly bottom floating dock (`<app-canvas-dock>`).
@@ -13,6 +14,7 @@ import { CanvasStateService } from '../canvas-state.service';
 @Component({
   selector: 'app-canvas-dock',
   standalone: true,
+  imports: [TranslatePipe],
   template: `
     <div
       class="fixed inset-x-0 bottom-0 z-30 flex justify-center px-3 pointer-events-none"
@@ -27,7 +29,7 @@ import { CanvasStateService } from '../canvas-state.service';
               (click)="state.startDrawingSession()"
               class="min-h-[44px] px-4 py-2 rounded-2xl bg-violet-600 hover:bg-violet-700 text-white text-xs sm:text-sm font-bold shadow-md hover:shadow-lg transition-all cursor-pointer flex items-center gap-2"
             >
-              <span>+ Start New Drawing</span>
+              <span>{{ 'dock.startNewDrawing' | translate }}</span>
             </button>
           } @else {
             <button
@@ -35,7 +37,7 @@ import { CanvasStateService } from '../canvas-state.service';
               (click)="state.authModalOpen.set(true)"
               class="min-h-[44px] px-4 py-2 rounded-2xl bg-violet-600 hover:bg-violet-700 text-white text-xs sm:text-sm font-bold shadow-md transition-all cursor-pointer"
             >
-              Verify Email to Paint
+              {{ 'dock.verifyToPaint' | translate }}
             </button>
           }
 
@@ -44,11 +46,11 @@ import { CanvasStateService } from '../canvas-state.service';
             (click)="state.recenterOverview()"
             class="min-h-[44px] px-3.5 py-2 rounded-2xl bg-white/85 hover:bg-white text-slate-700 text-xs font-semibold border border-slate-200/80 cursor-pointer"
           >
-            Fit Field
+            {{ 'dock.fitField' | translate }}
           </button>
 
           <span class="hidden sm:inline text-[11px] text-slate-500 px-2">
-            Drag / pinch to explore • Tap a painter in 🏆 to locate art
+            {{ 'dock.exploreHint' | translate }}
           </span>
         } @else {
           <!-- Active Drawing Mode Studio Tools -->
@@ -62,7 +64,7 @@ import { CanvasStateService } from '../canvas-state.service';
               [class.shadow-sm]="state.toolMode() === 'draw'"
               [class.text-slate-600]="state.toolMode() !== 'draw'"
             >
-              Draw
+              {{ 'dock.draw' | translate }}
             </button>
             <button
               type="button"
@@ -72,9 +74,9 @@ import { CanvasStateService } from '../canvas-state.service';
               [class.text-white]="state.toolMode() === 'eraser'"
               [class.shadow-sm]="state.toolMode() === 'eraser'"
               [class.text-slate-600]="state.toolMode() !== 'eraser'"
-              title="Erase only your own strokes in this drawing"
+              [title]="'dock.eraserTitle' | translate"
             >
-              My Eraser
+              {{ 'dock.myEraser' | translate }}
             </button>
             <button
               type="button"
@@ -85,7 +87,7 @@ import { CanvasStateService } from '../canvas-state.service';
               [class.shadow-sm]="state.toolMode() === 'pan'"
               [class.text-slate-600]="state.toolMode() !== 'pan'"
             >
-              Pan
+              {{ 'dock.pan' | translate }}
             </button>
           </div>
 
@@ -100,23 +102,23 @@ import { CanvasStateService } from '../canvas-state.service';
                 [class.border-slate-900]="state.brushColor().toLowerCase() === hex && state.toolMode() === 'draw'"
                 [class.scale-110]="state.brushColor().toLowerCase() === hex && state.toolMode() === 'draw'"
                 [class.border-white]="state.brushColor().toLowerCase() !== hex"
-                [attr.aria-label]="'Select color ' + hex"
+                [attr.aria-label]="'dock.selectColorAria' | translate: { hex }"
               ></button>
             }
-            <label class="relative w-7 h-7 rounded-full overflow-hidden border-2 border-white shadow-sm cursor-pointer shrink-0" title="Custom color">
+            <label class="relative w-7 h-7 rounded-full overflow-hidden border-2 border-white shadow-sm cursor-pointer shrink-0" [title]="'dock.customColorTitle' | translate">
               <input
                 type="color"
                 [value]="state.brushColor()"
                 (input)="onCustomColor($event)"
                 class="absolute inset-0 w-10 h-10 -m-1.5 cursor-pointer"
-                aria-label="Pick custom brush color"
+                [attr.aria-label]="'dock.customColorAria' | translate"
               />
             </label>
           </div>
 
           <!-- Brush Size Slider -->
           <label class="flex items-center gap-2 px-2 text-xs font-semibold text-slate-600">
-            <span class="hidden sm:inline">Size</span>
+            <span class="hidden sm:inline">{{ 'dock.size' | translate }}</span>
             <input
               type="range"
               min="1"
@@ -124,7 +126,7 @@ import { CanvasStateService } from '../canvas-state.service';
               [value]="state.brushSize()"
               (input)="onSizeChange($event)"
               class="w-20 sm:w-24 accent-violet-600 cursor-pointer"
-              aria-label="Brush size"
+              [attr.aria-label]="'dock.brushSizeAria' | translate"
             />
             <span class="font-mono text-[11px] w-7 text-slate-700">{{ state.brushSize() }}px</span>
           </label>
@@ -135,9 +137,9 @@ import { CanvasStateService } from '../canvas-state.service';
               type="button"
               (click)="state.undoLastBatch()"
               class="min-h-[38px] px-3 py-1.5 rounded-xl bg-white/90 hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer"
-              title="Undo your last stroke (Ctrl+Z)"
+              [title]="'dock.undoTitle' | translate"
             >
-              ↶ Undo
+              {{ 'dock.undo' | translate }}
             </button>
 
             <button
@@ -145,7 +147,7 @@ import { CanvasStateService } from '../canvas-state.service';
               (click)="state.publishModalOpen.set(true)"
               class="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm cursor-pointer"
             >
-              Finish ✓
+              {{ 'dock.finish' | translate }}
             </button>
 
             @if (!confirmDiscard()) {
@@ -153,7 +155,7 @@ import { CanvasStateService } from '../canvas-state.service';
                 type="button"
                 (click)="confirmDiscard.set(true)"
                 class="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold cursor-pointer"
-                title="Discard draft"
+                [title]="'dock.discardTitle' | translate"
               >
                 ✕
               </button>
@@ -163,14 +165,14 @@ import { CanvasStateService } from '../canvas-state.service';
                 (click)="doDiscard()"
                 class="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-bold cursor-pointer"
               >
-                Discard?
+                {{ 'dock.discardConfirm' | translate }}
               </button>
               <button
                 type="button"
                 (click)="confirmDiscard.set(false)"
                 class="min-h-[38px] px-2 py-1.5 rounded-xl bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer"
               >
-                Keep
+                {{ 'dock.keep' | translate }}
               </button>
             }
           </div>

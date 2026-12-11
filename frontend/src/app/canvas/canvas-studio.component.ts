@@ -18,6 +18,7 @@ import { CanvasLeaderboardComponent } from './components/canvas-leaderboard.comp
 import { CanvasDockComponent } from './components/canvas-dock.component';
 import { CanvasAuthModalComponent } from './components/canvas-auth-modal.component';
 import { CanvasPublishModalComponent } from './components/canvas-publish-modal.component';
+import { TranslatePipe } from '../i18n/translate.pipe';
 
 interface PointerPoint {
   x: number;
@@ -46,6 +47,7 @@ interface PointerPoint {
     CanvasDockComponent,
     CanvasAuthModalComponent,
     CanvasPublishModalComponent,
+    TranslatePipe,
   ],
   providers: [CanvasStateService],
   templateUrl: './canvas-studio.component.html',

@@ -1,6 +1,8 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { CanvasDrawing, LeaderboardEntry } from '../canvas.models';
 import { CanvasStateService } from '../canvas-state.service';
+import { I18nService } from '../../i18n/i18n.service';
+import { TranslatePipe } from '../../i18n/translate.pipe';
 
 /**
  * Responsive Painter Leaderboard (`<app-canvas-leaderboard>`).
@@ -19,6 +21,7 @@ import { CanvasStateService } from '../canvas-state.service';
 @Component({
   selector: 'app-canvas-leaderboard',
   standalone: true,
+  imports: [TranslatePipe],
   template: `
     @if (state.leaderboardOpen()) {
       <aside
@@ -26,13 +29,13 @@ import { CanvasStateService } from '../canvas-state.service';
                inset-x-3 bottom-20 rounded-3xl
                md:inset-x-auto md:top-20 md:bottom-24 md:right-4 md:w-80 md:rounded-3xl"
         [style.max-height]="isMobileHalf() ? '44dvh' : '78dvh'"
-        aria-label="Painter leaderboard"
+        [attr.aria-label]="'leaderboard.asideAria' | translate"
       >
         <!-- Header -->
         <div class="px-4 py-3 border-b border-slate-200/70 flex items-center justify-between gap-2 shrink-0">
           <div class="flex items-center gap-2">
             <span aria-hidden="true">🏆</span>
-            <h2 class="text-sm font-extrabold text-slate-800 tracking-tight">Top Painters</h2>
+            <h2 class="text-sm font-extrabold text-slate-800 tracking-tight">{{ 'leaderboard.topPainters' | translate }}</h2>
           </div>
 
           <div class="flex items-center gap-1.5">
@@ -42,13 +45,13 @@ import { CanvasStateService } from '../canvas-state.service';
               (click)="toggleMobileSnap()"
               class="md:hidden px-2 py-1 rounded-lg bg-white/90 border border-slate-200 text-[11px] font-semibold text-slate-600 cursor-pointer"
             >
-              {{ state.mobileSheetSnap() === 'half' ? 'Expand' : 'Compact' }}
+              {{ (state.mobileSheetSnap() === 'half' ? 'leaderboard.expand' : 'leaderboard.compact') | translate }}
             </button>
             <button
               type="button"
               (click)="state.leaderboardOpen.set(false)"
               class="w-7 h-7 rounded-full bg-white/90 hover:bg-slate-100 border border-slate-200/80 text-slate-500 text-xs font-bold cursor-pointer"
-              aria-label="Close leaderboard"
+              [attr.aria-label]="'leaderboard.closeAria' | translate"
             >
               ✕
             </button>
@@ -61,9 +64,9 @@ import { CanvasStateService } from '../canvas-state.service';
             type="search"
             [value]="searchTerm()"
             (input)="searchTerm.set($any($event.target).value)"
-            placeholder="Find a painter to view their art..."
+            [placeholder]="'leaderboard.searchPlaceholder' | translate"
             class="w-full px-3 py-1.5 rounded-xl bg-white/85 border border-slate-200/80 text-xs text-slate-700 placeholder:text-slate-400 focus:outline-none focus:border-violet-400"
-            aria-label="Filter painters by name"
+            [attr.aria-label]="'leaderboard.searchAria' | translate"
           />
         </div>
 
@@ -105,7 +108,7 @@ import { CanvasStateService } from '../canvas-state.service';
                     <span class="text-xs font-bold text-slate-800 truncate">{{ entry.username }}</span>
                     @if (state.currentUser()?.id === entry.user_id) {
                       <span class="px-1.5 py-0.5 rounded bg-violet-100 text-violet-700 text-[9px] font-bold uppercase">
-                        You
+                        {{ 'leaderboard.you' | translate }}
                       </span>
                     }
                   </div>
@@ -125,13 +128,13 @@ import { CanvasStateService } from '../canvas-state.service';
 
                 <div class="flex items-center justify-between text-[10px] text-slate-500 font-medium">
                   <span>
-                    {{ entry.drawing_count }} {{ entry.drawing_count === 1 ? 'drawing' : 'drawings' }}
+                    {{ entry.drawing_count }} {{ (entry.drawing_count === 1 ? 'leaderboard.drawingSingular' : 'leaderboard.drawingPlural') | translate }}
                     @if (entry.total_seconds > 0) {
                       <span> • ⏱ {{ state.formatDuration(entry.total_seconds) }}</span>
                     }
                   </span>
                   <span class="text-violet-600 font-semibold">
-                    {{ state.expandedUserId() === entry.user_id ? 'Hide art ▴' : 'View art ▾' }}
+                    {{ (state.expandedUserId() === entry.user_id ? 'leaderboard.hideArt' : 'leaderboard.viewArt') | translate }}
                   </span>
                 </div>
               </button>
@@ -178,16 +181,16 @@ import { CanvasStateService } from '../canvas-state.service';
                             type="button"
                             (click)="state.locateDrawing(d)"
                             class="px-2 py-1 rounded-lg bg-violet-100 hover:bg-violet-200 text-violet-700 text-[10px] font-bold cursor-pointer"
-                            title="Fly camera to this drawing"
+                            [title]="'leaderboard.locateTitle' | translate"
                           >
-                            Locate ⌖
+                            {{ 'leaderboard.locate' | translate }}
                           </button>
                           @if (canDelete(d)) {
                             <button
                               type="button"
                               (click)="confirmDeleteDrawing(d)"
                               class="px-1.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-[10px] font-bold cursor-pointer"
-                              title="Delete drawing"
+                              [title]="'leaderboard.deleteTitle' | translate"
                             >
                               🗑
                             </button>
@@ -203,7 +206,7 @@ import { CanvasStateService } from '../canvas-state.service';
                       (click)="banUser(entry)"
                       class="w-full mt-1 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-bold cursor-pointer"
                     >
-                      Admin: Ban &amp; Hide {{ entry.username }}
+                      {{ 'leaderboard.banUser' | translate: { username: entry.username } }}
                     </button>
                   }
                 </div>
@@ -211,7 +214,7 @@ import { CanvasStateService } from '../canvas-state.service';
             </div>
           } @empty {
             <div class="p-6 text-center text-xs text-slate-500">
-              No completed drawings match yet. Start a drawing and publish it to claim #1!
+              {{ 'leaderboard.empty' | translate }}
             </div>
           }
         </div>
@@ -221,6 +224,7 @@ import { CanvasStateService } from '../canvas-state.service';
 })
 export class CanvasLeaderboardComponent {
   readonly state = inject(CanvasStateService);
+  private readonly i18n = inject(I18nService);
   readonly searchTerm = signal<string>('');
 
   readonly topInk = computed(() => {
@@ -268,13 +272,13 @@ export class CanvasLeaderboardComponent {
   }
 
   async confirmDeleteDrawing(d: CanvasDrawing): Promise<void> {
-    if (window.confirm(`Delete "${d.title}" from The Shared Field?`)) {
+    if (window.confirm(this.i18n.t('leaderboard.confirmDelete', { title: d.title }))) {
       await this.state.deleteCompletedDrawing(d.id);
     }
   }
 
   async banUser(entry: LeaderboardEntry): Promise<void> {
-    if (window.confirm(`Ban ${entry.username} and hide all of their drawings?`)) {
+    if (window.confirm(this.i18n.t('leaderboard.confirmBan', { username: entry.username }))) {
       await this.state.adminBanUser(entry.user_id);
     }
   }
