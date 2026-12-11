@@ -1,0 +1,2 @@
+/* Global stylesheet placeholder; Tailwind CSS utilities are loaded in canvas.php via CDN
+   and component-specific rules live inside canvas-studio.component.css (ViewEncapsulation.None). */

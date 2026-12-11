@@ -1,0 +1,58 @@
+/**
+ * Host element and canvas layering styles for `<ds-canvas-studio>`.
+ * Uses `ViewEncapsulation.None` so Tailwind utility classes from `canvas.php`
+ * and frosted-glass studio utilities work together cleanly in the light DOM.
+ */
+
+app-canvas-studio,
+ds-canvas-studio {
+  display: block;
+  position: relative;
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden;
+  background-color: #fdfbfb;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.ds-canvas-stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* Disables browser pinch/scroll interception so PointerEvents handle 1-finger draw & 2-finger zoom */
+  touch-action: none;
+  display: block;
+}
+
+.ds-studio-glass {
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 10px 32px -6px rgba(100, 116, 139, 0.18);
+}
+
+@keyframes ds-toast-pop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 10px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+.ds-floating-notice {
+  animation: ds-toast-pop 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-floating-notice {
+    animation: none !important;
+  }
+}

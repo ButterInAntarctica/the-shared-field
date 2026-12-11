@@ -1,0 +1,152 @@
+<div class="relative w-full h-full overflow-hidden">
+  <!-- Soft Ambient Pastel Glows (matching the portfolio aesthetic) -->
+  <div class="pointer-events-none fixed inset-0 overflow-hidden z-0">
+    <div class="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-pink-200/35 blur-[100px]"></div>
+    <div class="absolute top-1/4 -right-24 w-96 h-96 rounded-full bg-blue-200/35 blur-[100px]"></div>
+    <div class="absolute -bottom-24 left-1/3 w-96 h-96 rounded-full bg-teal-200/35 blur-[100px]"></div>
+  </div>
+
+  <!-- Coordinate Grid Layer (separate canvas so legacy ERASER strokes never punch holes in the grid) -->
+  <canvas #gridCanvas class="ds-canvas-stage relative z-[5] pointer-events-none"></canvas>
+
+  <!-- Full-Viewport HiDPI Paint Canvas -->
+  <canvas
+    #paintCanvas
+    class="ds-canvas-stage relative z-10"
+    [style.cursor]="canvasCursor()"
+    (pointerdown)="onPointerDown($event)"
+    (pointermove)="onPointerMove($event)"
+    (pointerup)="onPointerUp($event)"
+    (pointercancel)="onPointerUp($event)"
+    (wheel)="onWheel($event)"
+  ></canvas>
+
+  @if (!state.previewMode()) {
+    <!-- Top Studio Header Bar -->
+    <app-canvas-topbar />
+
+    <!-- Responsive Leaderboard (Desktop Right Drawer / Mobile Snap Bottom Sheet) -->
+    <app-canvas-leaderboard />
+
+    <!-- Spotlight "Now Viewing" Context Pill (automatically centered left of the desktop drawer) -->
+    @if (state.activeSpotlightDrawing(); as spot) {
+      <div
+        class="fixed top-20 left-1/2 -translate-x-1/2 z-30 ds-studio-glass rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-center gap-3 max-w-[92vw] ds-floating-notice transition-all"
+        [class.md:left-[calc(50%-168px)]]="state.leaderboardOpen()"
+        [class.md:max-w-[calc(100vw-23rem)]]="state.leaderboardOpen()"
+        role="region"
+        aria-label="Spotlighted drawing details"
+      >
+        <div class="flex items-center gap-2 min-w-0">
+          <span
+            class="w-2.5 h-2.5 rounded-full shrink-0"
+            [style.background-color]="spot.badge_color || '#8b5cf6'"
+          ></span>
+          <div class="text-xs sm:text-sm truncate">
+            <span class="font-bold text-slate-800">"{{ spot.title }}"</span>
+            <span class="text-slate-500 mx-1">by</span>
+            <span class="font-semibold text-violet-700">{{ spot.username }}</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 text-[11px] font-mono text-slate-500">
+          <span class="px-2 py-0.5 rounded-md bg-slate-100/90">⏱ {{ state.formatDuration(spot.active_seconds) }}</span>
+          <span class="px-2 py-0.5 rounded-md bg-slate-100/90">{{ state.formatInk(spot.ink_length) }}</span>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          @if (state.activeSpotlightUserDrawings().length > 1) {
+            <button
+              type="button"
+              (click)="state.stepSpotlightDrawing(-1)"
+              class="w-7 h-7 rounded-lg bg-white/90 hover:bg-violet-50 border border-slate-200 text-slate-700 font-bold text-xs cursor-pointer"
+              aria-label="Previous drawing by this artist"
+              title="Previous drawing"
+            >
+              ‹
+            </button>
+            <span class="text-[11px] font-mono text-slate-500 px-1">
+              {{ spotlightIndex() }}/{{ state.activeSpotlightUserDrawings().length }}
+            </span>
+            <button
+              type="button"
+              (click)="state.stepSpotlightDrawing(1)"
+              class="w-7 h-7 rounded-lg bg-white/90 hover:bg-violet-50 border border-slate-200 text-slate-700 font-bold text-xs cursor-pointer"
+              aria-label="Next drawing by this artist"
+              title="Next drawing"
+            >
+              ›
+            </button>
+          }
+
+          <button
+            type="button"
+            (click)="state.spotlightSoloMode.set(!state.spotlightSoloMode())"
+            class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer"
+            [class.bg-violet-600]="state.spotlightSoloMode()"
+            [class.text-white]="state.spotlightSoloMode()"
+            [class.border-violet-600]="state.spotlightSoloMode()"
+            [class.bg-white/90]="!state.spotlightSoloMode()"
+            [class.text-slate-700]="!state.spotlightSoloMode()"
+            [class.border-slate-200]="!state.spotlightSoloMode()"
+          >
+            {{ state.spotlightSoloMode() ? 'Solo View' : 'Dim Others' }}
+          </button>
+
+          <button
+            type="button"
+            (click)="state.exitSpotlight()"
+            class="px-2.5 py-1 rounded-lg bg-slate-800 text-white text-[11px] font-semibold hover:bg-slate-700 cursor-pointer"
+          >
+            Exit
+          </button>
+        </div>
+      </div>
+    }
+
+    <!-- Protected Territory Warning Pill -->
+    @if (state.protectedNotice(); as notice) {
+      <div
+        class="fixed top-20 left-1/2 -translate-x-1/2 z-40 px-4 py-2 rounded-full bg-rose-500/95 text-white text-xs font-bold shadow-lg ds-floating-notice pointer-events-none"
+        role="status"
+      >
+        🛡 {{ notice }}
+      </div>
+    }
+
+    <!-- Toast Feedback -->
+    @if (state.toastMessage(); as toast) {
+      <div
+        class="fixed bottom-24 left-1/2 -translate-x-1/2 z-40 px-4 py-2.5 rounded-2xl ds-studio-glass text-slate-800 text-xs sm:text-sm font-semibold shadow-xl ds-floating-notice pointer-events-none"
+        role="status"
+      >
+        {{ toast }}
+      </div>
+    }
+
+    <!-- Floating Bottom Thumb-Friendly Studio Dock -->
+    <app-canvas-dock />
+
+    <!-- 2-Step Verified Email Auth Modal -->
+    @if (state.authModalOpen()) {
+      <app-canvas-auth-modal />
+    }
+
+    <!-- Finish & Publish Drawing Modal -->
+    @if (state.publishModalOpen()) {
+      <app-canvas-publish-modal />
+    }
+  } @else {
+    <!-- Clean Preview Mode HUD (?preview=1 for portfolio iframe card; top-right avoids bottom overlay links) -->
+    @if (previewTourDrawing(); as tour) {
+      <div class="pointer-events-none fixed top-5 right-5 z-20 px-3.5 py-2 rounded-xl bg-slate-900/75 backdrop-blur-md text-white text-xs border border-white/15 shadow-lg max-w-[55vw] truncate">
+        <span class="font-bold text-teal-300">"{{ tour.title }}"</span>
+        <span class="text-slate-300 mx-1">•</span>
+        <span>{{ tour.username }}</span>
+        @if (tour.active_seconds > 0) {
+          <span class="text-slate-400 ml-1.5 font-mono">({{ state.formatDuration(tour.active_seconds) }})</span>
+        }
+      </div>
+    }
+  }
+</div>

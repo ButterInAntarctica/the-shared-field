@@ -1,0 +1,21 @@
+# Dependencies & build caches
+node_modules/
+frontend/node_modules/
+frontend/.angular/
+frontend/dist/
+frontend/out-tsc/
+frontend/coverage/
+dist/
+
+# Environment & secrets (never commit real credentials)
+backend/db.php
+backend/mail_config.php
+*.env
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+*.log
+*.zip
