@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { describe, expect, it, beforeEach } from 'vitest';
+import { afterEach, describe, expect, it, beforeEach } from 'vitest';
 import { CanvasStateService } from '../canvas-state.service';
 import { I18nService } from '../../i18n/i18n.service';
 import { CanvasTopbarComponent } from './canvas-topbar.component';
@@ -10,6 +10,10 @@ describe('CanvasTopbarComponent', () => {
       imports: [CanvasTopbarComponent],
       providers: [CanvasStateService],
     });
+    TestBed.inject(I18nService).setLocale('en');
+  });
+
+  afterEach(() => {
     TestBed.inject(I18nService).setLocale('en');
   });
 

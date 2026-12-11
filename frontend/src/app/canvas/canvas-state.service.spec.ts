@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CanvasDrawing, CanvasStroke, CanvasUser } from './canvas.models';
 import { CanvasStateService } from './canvas-state.service';
+import { I18nService } from '../i18n/i18n.service';
 
 const mockUser: CanvasUser = {
   id: 42,
@@ -42,6 +43,7 @@ describe('CanvasStateService', () => {
     TestBed.configureTestingModule({
       providers: [CanvasStateService],
     });
+    TestBed.inject(I18nService).setLocale('en');
     service = TestBed.inject(CanvasStateService);
   });
 

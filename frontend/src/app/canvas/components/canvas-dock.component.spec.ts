@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CanvasStateService } from '../canvas-state.service';
+import { I18nService } from '../../i18n/i18n.service';
 import { CanvasDockComponent } from './canvas-dock.component';
 
 describe('CanvasDockComponent', () => {
@@ -9,6 +10,7 @@ describe('CanvasDockComponent', () => {
       imports: [CanvasDockComponent],
       providers: [CanvasStateService],
     });
+    TestBed.inject(I18nService).setLocale('en');
   });
 
   it('shows Verify Email to Paint when signed out and opens auth modal on click', () => {

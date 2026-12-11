@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CanvasStateService } from '../canvas-state.service';
+import { I18nService } from '../../i18n/i18n.service';
 import { CanvasAuthModalComponent } from './canvas-auth-modal.component';
 
 describe('CanvasAuthModalComponent', () => {
@@ -9,6 +10,7 @@ describe('CanvasAuthModalComponent', () => {
       imports: [CanvasAuthModalComponent],
       providers: [CanvasStateService],
     });
+    TestBed.inject(I18nService).setLocale('en');
   });
 
   it('shows validation error when submitting without an email address', async () => {
