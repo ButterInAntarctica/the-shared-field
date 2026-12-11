@@ -7,7 +7,7 @@ import {
   LeaderboardEntry,
   ToolMode,
 } from './canvas.models';
-import { StrokeSpatialGrid } from './spatial-guard';
+import { StrokeSpatialGrid, computeStrokeBounds } from './spatial-guard';
 
 /**
  * Central Signal-driven state store & API client for The Shared Field Canvas Studio.
@@ -158,10 +158,14 @@ export class CanvasStateService {
       void this.flushPendingStrokes();
     }, 1200);
 
+    const clearIntervals = (...ids: number[]): void => {
+      for (const id of ids) {
+        window.clearInterval(id);
+      }
+    };
+
     this.destroyRef.onDestroy(() => {
-      window.clearInterval(tickId);
-      window.clearInterval(syncId);
-      window.clearInterval(flushId);
+      clearIntervals(tickId, syncId, flushId);
     });
   }
 
@@ -182,33 +186,53 @@ export class CanvasStateService {
         this.showToast(data?.error || `Canvas API error (${res.status})`);
         return;
       }
-      this.currentUser.set(data.user ?? null);
-      this.drawings.set(data.drawings ?? []);
-      this.leaderboard.set(data.leaderboard ?? []);
-      this.lastStrokeId = data.lastStrokeId ?? 0;
+      const {
+        user = null,
+        drawings = [],
+        leaderboard = [],
+        lastStrokeId = 0,
+        strokeTuples,
+        strokes = [],
+        activeDrawing = null,
+      } = data;
+
+      this.currentUser.set(user);
+      this.drawings.set(drawings);
+      this.leaderboard.set(leaderboard);
+      this.lastStrokeId = lastStrokeId;
 
       // Support compact 9-element tuples [id, user_id, drawing_id, sx, sy, ex, ey, color, size]
-      const loadedStrokes: CanvasStroke[] = Array.isArray(data.strokeTuples)
-        ? data.strokeTuples.map(
-            (t: [number, number, number, number, number, number, number, string, number]) => ({
-              id: t[0],
-              user_id: t[1],
-              drawing_id: t[2],
-              start_x: t[3],
-              start_y: t[4],
-              end_x: t[5],
-              end_y: t[6],
-              color: t[7],
-              size: t[8],
+      const loadedStrokes: CanvasStroke[] = Array.isArray(strokeTuples)
+        ? strokeTuples.map(
+            ([id, user_id, drawing_id, start_x, start_y, end_x, end_y, color, size]: [
+              number,
+              number,
+              number,
+              number,
+              number,
+              number,
+              number,
+              string,
+              number,
+            ]) => ({
+              id,
+              user_id,
+              drawing_id,
+              start_x,
+              start_y,
+              end_x,
+              end_y,
+              color,
+              size,
             }),
           )
-        : (data.strokes ?? []);
+        : strokes;
       this.strokes.set(loadedStrokes);
       this.spatialGrid.rebuild(loadedStrokes);
 
-      if (data.activeDrawing) {
-        this.activeDrawing.set(data.activeDrawing);
-        this.elapsedSeconds.set(data.activeDrawing.active_seconds ?? 0);
+      if (activeDrawing) {
+        this.activeDrawing.set(activeDrawing);
+        this.elapsedSeconds.set(activeDrawing.active_seconds ?? 0);
         this.timerRunning.set(false);
         if (!this.previewMode()) {
           this.toolMode.set('draw');
@@ -235,10 +259,15 @@ export class CanvasStateService {
         credentials: 'same-origin',
       });
       if (!res.ok) return;
-      const data = await res.json();
+      const {
+        deletedIds = [],
+        newStrokes: incoming = [],
+        lastStrokeId,
+        drawings,
+        leaderboard,
+      } = await res.json();
 
-      const deletedSet = new Set<number>(data.deletedIds ?? []);
-      const incoming: CanvasStroke[] = data.newStrokes ?? [];
+      const deletedSet = new Set<number>(deletedIds);
 
       let changed = false;
       let current = this.strokes();
@@ -253,15 +282,15 @@ export class CanvasStateService {
 
       if (incoming.length > 0) {
         const existingIds = new Set(current.map((s) => s.id).filter((id) => id > 0));
-        const fresh = incoming.filter((s) => !existingIds.has(s.id));
+        const fresh = (incoming as CanvasStroke[]).filter((s) => !existingIds.has(s.id));
         if (fresh.length > 0) {
           current = [...current, ...fresh];
           changed = true;
         }
       }
 
-      if (typeof data.lastStrokeId === 'number' && data.lastStrokeId > this.lastStrokeId) {
-        this.lastStrokeId = data.lastStrokeId;
+      if (typeof lastStrokeId === 'number' && lastStrokeId > this.lastStrokeId) {
+        this.lastStrokeId = lastStrokeId;
       }
 
       if (changed) {
@@ -270,11 +299,11 @@ export class CanvasStateService {
         this.requestRedraw();
       }
 
-      if (Array.isArray(data.drawings)) {
-        this.drawings.set(data.drawings);
+      if (Array.isArray(drawings)) {
+        this.drawings.set(drawings);
       }
-      if (Array.isArray(data.leaderboard)) {
-        this.leaderboard.set(data.leaderboard);
+      if (Array.isArray(leaderboard)) {
+        this.leaderboard.set(leaderboard);
       }
     } catch {
       // Transient polling errors are ignored silently until the next 3s tick
@@ -457,7 +486,7 @@ export class CanvasStateService {
     }
     const lastBatch = stack[stack.length - 1];
     this.undoStack.set(stack.slice(0, -1));
-    await this.eraseSpecificStrokes(lastBatch);
+    await this.eraseSpecificStrokes(...lastBatch);
   }
 
   async eraseAlongSegment(ax: number, ay: number, bx: number, by: number): Promise<void> {
@@ -475,12 +504,12 @@ export class CanvasStateService {
       draft.id,
     );
     if (hits.length > 0) {
-      await this.eraseSpecificStrokes(hits);
+      await this.eraseSpecificStrokes(...hits);
     }
   }
 
   /** Removes strokes locally immediately and soft-deletes persisted IDs on the server. */
-  private async eraseSpecificStrokes(targets: CanvasStroke[]): Promise<void> {
+  private async eraseSpecificStrokes(...targets: CanvasStroke[]): Promise<void> {
     const draft = this.activeDrawing();
     if (!draft || targets.length === 0) return;
 
@@ -699,9 +728,10 @@ export class CanvasStateService {
   }
 
   locateUserAll(userId: number): void {
-    const userDrawings = this.drawingsByUser().get(userId) ?? [];
-    if (userDrawings.length === 0) return;
-    this.locateDrawing(userDrawings[0]);
+    const [firstDrawing] = this.drawingsByUser().get(userId) ?? [];
+    if (firstDrawing) {
+      this.locateDrawing(firstDrawing);
+    }
   }
 
   stepSpotlightDrawing(delta: number): void {
@@ -721,22 +751,10 @@ export class CanvasStateService {
   }
 
   recenterOverview(): void {
-    const all = this.strokes();
-    if (all.length === 0) {
-      this.cameraTarget.set({ minX: -300, minY: -200, maxX: 300, maxY: 200, pulse: false });
-      return;
-    }
-    let minX = Infinity;
-    let minY = Infinity;
-    let maxX = -Infinity;
-    let maxY = -Infinity;
-    for (const s of all) {
-      minX = Math.min(minX, s.start_x, s.end_x);
-      minY = Math.min(minY, s.start_y, s.end_y);
-      maxX = Math.max(maxX, s.start_x, s.end_x);
-      maxY = Math.max(maxY, s.start_y, s.end_y);
-    }
-    this.cameraTarget.set({ minX, minY, maxX, maxY, pulse: false });
+    const bounds = computeStrokeBounds(...this.strokes());
+    this.cameraTarget.set(
+      bounds ? { ...bounds, pulse: false } : { minX: -300, minY: -200, maxX: 300, maxY: 200, pulse: false },
+    );
   }
 
   formatDuration(totalSec: number): string {

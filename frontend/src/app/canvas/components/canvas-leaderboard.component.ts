@@ -224,8 +224,8 @@ export class CanvasLeaderboardComponent {
   readonly searchTerm = signal<string>('');
 
   readonly topInk = computed(() => {
-    const list = this.state.leaderboard();
-    return list.length > 0 ? Math.max(1, list[0].total_ink) : 1;
+    const [leader] = this.state.leaderboard();
+    return leader ? Math.max(1, leader.total_ink) : 1;
   });
 
   readonly filteredEntries = computed(() => {

@@ -109,7 +109,8 @@ export class CanvasStudioComponent implements OnInit, AfterViewInit {
     effect(() => {
       const target = this.state.cameraTarget();
       if (target) {
-        this.flyToBox(target.minX, target.minY, target.maxX, target.maxY, target.pulse);
+        const { minX, minY, maxX, maxY, pulse } = target;
+        this.flyToBox(minX, minY, maxX, maxY, pulse);
         queueMicrotask(() => this.state.cameraTarget.set(null));
       }
     });
@@ -124,12 +125,12 @@ export class CanvasStudioComponent implements OnInit, AfterViewInit {
 
     // Frame the newest completed artwork once initial bootstrap data arrives
     effect(() => {
-      const drawings = this.state.drawings();
+      const [first] = this.state.drawings();
       if (!this.hasInitialFramed && !this.state.loading()) {
         this.hasInitialFramed = true;
-        if (drawings.length > 0) {
-          const first = drawings[0];
-          this.snapToBox(first.min_x, first.min_y, first.max_x, first.max_y);
+        if (first) {
+          const { min_x, min_y, max_x, max_y } = first;
+          this.snapToBox(min_x, min_y, max_x, max_y);
           if (this.state.previewMode()) {
             this.previewTourDrawing.set(first);
           }
@@ -200,6 +201,18 @@ export class CanvasStudioComponent implements OnInit, AfterViewInit {
     });
   }
 
+  /** Computes distance and midpoint between two active touch/pointer coordinates. */
+  private measurePinch(
+    { x: x1, y: y1 }: PointerPoint,
+    { x: x2, y: y2 }: PointerPoint,
+  ): { dist: number; midX: number; midY: number } {
+    return {
+      dist: Math.hypot(x2 - x1, y2 - y1),
+      midX: (x1 + x2) * 0.5,
+      midY: (y1 + y2) * 0.5,
+    };
+  }
+
   /** Scales both canvas backing buffers by `devicePixelRatio` (capped at 2.5x for performance). */
   private resizeCanvas(): void {
     const canvas = this.canvasRef()?.nativeElement;
@@ -244,10 +257,11 @@ export class CanvasStudioComponent implements OnInit, AfterViewInit {
       }
       this.isStrokeActive = false;
       this.isPanning = true;
-      const pts = Array.from(this.activePointers.values());
-      this.prevPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
-      this.prevPinchMidX = (pts[0].x + pts[1].x) * 0.5;
-      this.prevPinchMidY = (pts[0].y + pts[1].y) * 0.5;
+      const [p1, p2] = Array.from(this.activePointers.values());
+      const { dist, midX, midY } = this.measurePinch(p1, p2);
+      this.prevPinchDist = dist;
+      this.prevPinchMidX = midX;
+      this.prevPinchMidY = midY;
       return;
     }
 
@@ -282,10 +296,8 @@ export class CanvasStudioComponent implements OnInit, AfterViewInit {
 
     // Simultaneous 2-finger pinch + pan anchored under the pinch midpoint
     if (this.activePointers.size >= 2) {
-      const pts = Array.from(this.activePointers.values());
-      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
-      const midX = (pts[0].x + pts[1].x) * 0.5;
-      const midY = (pts[0].y + pts[1].y) * 0.5;
+      const [p1, p2] = Array.from(this.activePointers.values());
+      const { dist, midX, midY } = this.measurePinch(p1, p2);
 
       const prevZoom = this.zoomLevel;
       if (this.prevPinchDist > 8 && dist > 8) {
